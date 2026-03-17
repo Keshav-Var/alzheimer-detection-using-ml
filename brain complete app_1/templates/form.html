@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Detection Form - Alzheimer's Detection</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/css/bootstrap.min.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding-top: 20px;
+        }
+        .navbar {
+            margin-bottom: 30px;
+            background-color: #343a40;
+        }
+        .container {
+            max-width: 800px;
+        }
+        .card {
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        .card-header {
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+        }
+        .form-section {
+            margin-bottom: 25px;
+            padding: 15px;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            background-color: #f8f9fa;
+        }
+        .section-title {
+            margin-bottom: 15px;
+            color: #343a40;
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 10px;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            border-color: #007bff;
+        }
+        .flash-messages {
+            margin-bottom: 20px;
+        }
+        .features-info {
+            margin-bottom: 20px;
+        }
+        .form-tooltip {
+            font-size: 0.85em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+        .required-field::after {
+            content: "*";
+            color: red;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">Alzheimer's Detection</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ml-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+                    </li>
+                    <li class="nav-item active">
+                        <a class="nav-link" href="{{ url_for('form') }}">ML Detection</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('upload') }}">Image Detection</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Flash Messages -->
+        {% if get_flashed_messages() %}
+        <div class="flash-messages">
+            {% for message in get_flashed_messages() %}
+            <div class="alert alert-info">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <div class="card">
+            <div class="card-header">
+                Alzheimer's Detection Using Clinical Features
+            </div>
+            <div class="card-body">
+                <div class="features-info">
+                    <h5>Instructions:</h5>
+                    <p>Enter the patient's clinical data below to predict Alzheimer's status using machine learning.</p>
+                    <p>All fields marked with <span class="text-danger">*</span> are required for accurate predictions.</p>
+                </div>
+                
+                <form method="POST" action="{{ url_for('predict_ml') }}">
+                    {% if feature_columns %}
+                    <!-- Group features by categories -->
+                    <div class="form-section">
+                        <h5 class="section-title">Demographic & Clinical Features</h5>
+
+                        {% for column in feature_columns %}
+                            <div class="form-group">
+                                <label for="{{ column }}" class="required-field">{{ column }}</label>
+
+                                {% if column in categorical_columns %}
+                                    {% if column == 'Gender' %}
+                                        <select class="form-control" id="{{ column }}" name="{{ column }}" required>
+                                            <option value="">Select Gender</option>
+                                            <option value="0">Female</option>
+                                            <option value="1">Male</option>
+                                        </select>
+                                    {% elif column == 'Smoking' %}
+                                        <select class="form-control" id="{{ column }}" name="{{ column }}" required>
+                                            <option value="">Select Smoking Status</option>
+                                            <option value="0">Never</option>
+                                            <option value="1">Former</option>
+                                            <option value="2">Current</option>
+                                        </select>
+                                    {% elif column in ['FamilyHistoryAlzheimers', 'CardiovascularDisease', 'Diabetes', 'Depression', 'HeadInjury', 'Hypertension', 'MemoryComplaints', 'BehavioralProblems', 'Confusion', 'Disorientation', 'PersonalityChanges', 'DifficultyCompletingTasks', 'Forgetfulness'] %}
+                                        <select class="form-control" id="{{ column }}" name="{{ column }}" required>
+                                            <option value="">Select</option>
+                                            <option value="0">No</option>
+                                            <option value="1">Yes</option>
+                                        </select>
+                                    {% else %}
+                                        <input type="text" class="form-control" id="{{ column }}" name="{{ column }}" required>
+                                    {% endif %}
+                                {% else %}
+                                    {% if column == 'Age' %}
+                                        <input type="number" class="form-control" id="{{ column }}" name="{{ column }}" min="0" max="120" step="1" required>
+                                        <div class="form-tooltip">Patient's age in years</div>
+                                    {% elif column == 'BMI' %}
+                                        <input type="number" class="form-control" id="{{ column }}" name="{{ column }}" min="10" max="50" step="0.1" required>
+                                        <div class="form-tooltip">Body Mass Index (kg/m²)</div>
+                                    {% elif column == 'MMSE' %}
+                                        <input type="number" class="form-control" id="{{ column }}" name="{{ column }}" min="0" max="30" step="0.1" required>
+                                        <div class="form-tooltip">Mini-Mental State Examination score (0-30)</div>
+                                    {% elif column == 'ADL' %}
+                                        <input type="number" class="form-control" id="{{ column }}" name="{{ column }}" min="0" max="6" step="0.1" required>
+                                        <div class="form-tooltip">Activities of Daily Living score (0-6)</div>
+                                    {% elif column in ['AlcoholConsumption', 'PhysicalActivity', 'DietQuality', 'SleepQuality', 'FunctionalAssessment'] %}
+                                        <input type="number" class="form-control" id="{{ column }}" name="{{ column }}" min="0" max="70" step="0.1" required>
+                                        <div class="form-tooltip">Scale (0-70)</div>
+                                    {% elif column in ['SystolicBP'] %}
+                                        <input type="number" class="form-control" id="{{ column }}" name="{{ column }}" min="80" max="200" step="1" required>
+                                        <div class="form-tooltip">Systolic Blood Pressure (mmHg)</div>
+                                    {% elif column in ['DiastolicBP'] %}
+                                        <input type="number" class="form-control" id="{{ column }}" name="{{ column }}" min="40" max="120" step="1" required>
+                                        <div class="form-tooltip">Diastolic Blood Pressure (mmHg)</div>
+                                    {% elif column in ['CholesterolTotal'] %}
+                                        <input type="number" class="form-control" id="{{ column }}" name="{{ column }}" min="100" max="300" step="0.1" required>
+                                        <div class="form-tooltip">Total Cholesterol (mg/dL)</div>
+                                    {% elif column in ['CholesterolLDL'] %}
+                                        <input type="number" class="form-control" id="{{ column }}" name="{{ column }}" min="50" max="250" step="0.1" required>
+                                        <div class="form-tooltip">LDL Cholesterol (mg/dL)</div>
+                                    {% elif column in ['CholesterolHDL'] %}
+                                        <input type="number" class="form-control" id="{{ column }}" name="{{ column }}" min="20" max="100" step="0.1" required>
+                                        <div class="form-tooltip">HDL Cholesterol (mg/dL)</div>
+                                    {% elif column in ['CholesterolTriglycerides'] %}
+                                        <input type="number" class="form-control" id="{{ column }}" name="{{ column }}" min="40" max="500" step="0.1" required>
+                                        <div class="form-tooltip">Triglycerides (mg/dL)</div>
+                                    {% else %}
+                                        <input type="number" class="form-control" id="{{ column }}" name="{{ column }}" step="0.1" required>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning">
+                        No feature information is available. Please make sure feature_names.json is loaded correctly.
+                    </div>
+                    {% endif %}
+                    
+                    <div class="text-center">
+                        <button type="submit" class="btn btn-primary btn-lg">Analyze Data</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="text-center mb-4">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+        </div>
+    </div>
+    
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Form validation script
+        (function() {
+            'use strict';
+            window.addEventListener('load', function() {
+                // Fetch all forms we want to apply custom validation to
+                var forms = document.getElementsByTagName('form');
+                
+                // Loop over them and prevent submission
+                Array.prototype.filter.call(forms, function(form) {
+                    form.addEventListener('submit', function(event) {
+                        if (form.checkValidity() === false) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                        form.classList.add('was-validated');
+                    }, false);
+                });
+            }, false);
+        })();
+    </script>
+</body>
+</html>
